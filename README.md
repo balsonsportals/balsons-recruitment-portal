@@ -35,7 +35,7 @@ Download the repository and open `index.html` in Chrome or Edge. No server, acco
 
 It uses fixed rules and the open-source Tesseract text recognition (English, Hindi, Marathi), not a large AI model. Check its results before every decision. Scans take about 5 to 10 seconds a page and work from the web link, not from a double-clicked copy. Free cloud AI plans are not used on purpose: Google's free Gemini terms, for example, say not to send personal information.
 
-For difficult resumes and **Ask AI**, press **Free reader is on** and enter an Anthropic API key, which is billed. The key stays in that tab's memory and is forgotten on reload. Or read the resumes in the Claude version and restore a backup here: it also fills in files that are saved but not read yet.
+**Ask AI** works without a key too: it searches your records by trade, place, years, words and names. For difficult resumes and open questions, press **Free reader is on** and enter an Anthropic API key, which is billed. The key stays in that tab's memory and is forgotten on reload. Or read the resumes in the Claude version and restore a backup here: it also fills in files that are saved but not read yet.
 
 **Download a backup after every working day.** Clearing browser data deletes the records, and another browser or computer does not see them. The records are not encrypted, so use a computer with its own password.
 
