@@ -4,7 +4,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { mkdirSync, existsSync, readdirSync, copyFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const COLLECTIONS = ['vacancies', 'candidates', 'applications', 'approvals', 'questions', 'interviews', 'offers', 'handovers', 'plan', 'texts', 'log'];
+export const COLLECTIONS = ['vacancies', 'candidates', 'applications', 'approvals', 'questions', 'interviews', 'offers', 'handovers', 'plan', 'learn', 'texts', 'log'];
 const sha = t => createHash('sha256').update(t).digest('hex');
 
 export function openStore(dir) {

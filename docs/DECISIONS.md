@@ -9,6 +9,7 @@ The owner asked Claude to settle the open points. Each one can be changed.
 | Qualifying score | 50%. Trainee and helper 15% | `trades.js` |
 | Equal scores | Technical skills, then trade experience, then a person decides | `logic.js` |
 | Trades | 20 standard trades | `trades.js` |
+| Practical test | 30% of the final score once all six tasks are marked | `trades.js` |
 | Trade decision | AI suggests, a person confirms. No hire without a confirmed trade | `app.js` |
 | Admin absent | Hire approvals wait. HR cannot approve | `server.mjs` |
 | Wrong handover | Never replaced. Write a correction note on the employee record | `server.mjs` |

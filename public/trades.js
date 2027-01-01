@@ -2,6 +2,8 @@
 const RULE = {
   keepMonths: 12, // candidates who are not hired
   offerDays: 7,
+  practical: 30, // share of the practical test in the final score, in percent
+  warnDays: 60, // licences that end within this many days are shown as urgent
   letter: [
     'The first 6 months are a probation period. During probation either side may end the employment with 7 days of written notice, and after confirmation with 30 days.',
     'This offer depends on checking your original certificates, identity, address and previous employment, and on your being medically fit for the work.',

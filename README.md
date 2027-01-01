@@ -23,6 +23,14 @@ Download the repository and open `index.html` in Chrome or Edge. No server, acco
 2. Drop in new resumes. The **free reader** reads them on your own computer, suggests the trade, scores and writes interview questions. No key, no payment, and no resume leaves the browser.
 3. Rank, confirm trades, interview, hire and print as usual.
 
+### More tools
+
+- **Automatic backup** (Chrome or Edge on a computer): **All candidates**, **Backup and restore**. Choose a password and a folder once. A locked file is saved about a minute after each change while the portal is open. If the password is lost, nobody can open it. Original resume files are not inside.
+- **WhatsApp:** fill in date, time and place under **Interview invitation message**, then press **Open in WhatsApp** and send it yourself.
+- **Practical test:** six marked tasks per trade. When all are marked they count for 30% of the final score (`RULE.practical` in `public/trades.js`). A safety mark of 0 or 1 shows a warning.
+- **Licences:** end dates read from files or added in a dossier. 60 days before the end they are shown as urgent.
+- **Learning:** a changed trade is remembered by job titles and skills only. See or forget it in **Trade list**.
+
 ### What the free reader can and cannot do
 
 It uses fixed rules and the open-source Tesseract text recognition (English, Hindi, Marathi), not a large AI model. Check its results before every decision. Scans take about 5 to 10 seconds a page and work from the web link, not from a double-clicked copy. Free cloud AI plans are not used on purpose: Google's free Gemini terms, for example, say not to send personal information.
@@ -77,6 +85,7 @@ Original resume files are not in the backup. To see originals here, keep your ow
 | `public/reader.js` | Reading PDF, Word, photos and scans |
 | `public/free.js`, `public/questions.js` | Free reader, scoring rules and ready-made interview questions |
 | `public/vendor/ocr/` | Tesseract text recognition (Apache 2.0) |
+| `public/extra.js` | Practical tests, end dates, learning, locked backups |
 | `public/browser.js` | Frontend-only mode: keeps records in the browser |
 | `public/local.js` | Connects the pages to your own server |
 | `public/sampler.js` | Talks to the AI |

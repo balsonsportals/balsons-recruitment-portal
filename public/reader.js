@@ -101,9 +101,9 @@ ${text ? '\n<resume>\n' + text.slice(0, 60000) + '\n</resume>' : ''}`;
     return { ...src, text: all.trim(), images: [] };
   },
   // -> {profile, text, status, note, pages}
-  async read(sample, blob, name, maxImg, signal) {
+  async read(sample, blob, name, maxImg, signal, typedOnly) {
     const free = sample.free?.(); let src, p;
-    if (free) { src = await FREE.open(blob, name, signal); src.images = []; } else src = await READ.open(blob, name, maxImg, false);
+    if (free) { src = await FREE.open(blob, name, signal, typedOnly); src.images = []; } else src = await READ.open(blob, name, maxImg, false);
     if (!src.images.length && src.text.replace(/\s/g, '').length < 60)
       return { profile: {}, text: src.text, status: 'review', pages: src.pages, note: READ.kind({ name }) === 'docx' ? 'This Word file holds pictures, not text. Save it as PDF and upload it again.' : 'No readable text was found.' };
     if (free) p = FREE.extract(BARI.mask(src.text), src.info); else {

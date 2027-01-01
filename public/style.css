@@ -110,3 +110,5 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 @media(max-width:1000px){.reps{grid-template-columns:minmax(0,1fr)}.repnav{display:flex;overflow-x:auto;gap:8px;padding-bottom:6px}.repnav div{display:flex;align-items:center;gap:6px;flex:none}.repnav button{flex:none;min-height:44px;white-space:nowrap;box-shadow:none!important}}
 .signout{margin-top:10px;background:none;color:#fff;border-color:#ffffff66;min-height:44px}
 .keybox{width:min(520px,calc(100vw - 24px));height:auto;margin:auto;border-radius:14px}.keybox form{display:grid;gap:14px}
+
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:#0b7a43;color:#fff;font-weight:600;text-decoration:none}.wa:hover{background:#08633a}.wa:focus-visible{outline:3px solid #0097b2;outline-offset:2px}

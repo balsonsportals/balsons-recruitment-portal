@@ -146,35 +146,44 @@ const FREE = (() => {
     const must = (v.musts || []).map(m => { const e = /\b(?:iti|diploma|degree|training|certificate|licen[cs]e)\b/i.test(m) && !/experience|work/i.test(m) ? (/licen/i.test(m) ? r.q : r.q) : /experience|work/i.test(m) ? (r.jobs.length || r.role ? r.role : null) : r.q || r.role; return e?.ev ? { s: 'yes', ev: e.ev } : { s: 'not_stated', ev: '' }; });
     const roles = order.filter(k => k !== id && R[k].s >= 5 && !(k === 'trainee' || k === 'helper')).slice(0, 3).map(k => { const now = R[k].jobs.length > 0 && !(k === 'safety' && id === 'safetysup'); return { t: k, ready: now ? 'now' : 'training', why: R[k].jobs.length ? 'Has held this kind of job.' : 'Mentions ' + (R[k].ks.slice(0, 2).map(z => z.w).join(' and ') || 'related work') + '.', need: now ? '' : k === 'safety' ? 'More years as safety officer' : 'Practical check and training' }; });
     const second = order.find(k => k !== id && !(['safety', 'safetysup'].includes(k) && ['safety', 'safetysup'].includes(id))), lead = r.s - (R[second]?.s || 0), concerns = ['Read by the free reader. Check the resume before deciding.']; if (!jobsN) concerns.push('No job with clear dates was recognised.'); must.forEach((m, i) => m.s !== 'yes' && concerns.push('Not recognised: ' + v.musts[i] + '.'));
-    return { trade: id, why: (r.jobs.length ? 'Has worked as ' + (r.jobs[0].role || p.role) : r.role ? 'The resume names ' + r.role.w : 'The resume mentions ' + wrd) + (r.q ? ' and has matching training' : '') + '.', ev: proof?.ev || '', sure: r.jobs.length && lead > 3 ? 'high' : lead > 1.5 ? 'medium' : 'low', roles, other: null, ratings, must, strengths: [rel > 0 ? y1(rel) + ' of matching work' : '', r.q ? 'Training for this trade' : '', r.ks.length > 5 ? r.ks.length + ' trade skills stated' : ''].filter(Boolean), concerns };
+    return { trade: id, why: (r.jobs.length ? 'Has worked as ' + (r.jobs[0].role || p.role) : r.role ? 'The resume names ' + r.role.w : wrd ? 'The resume mentions ' + wrd : 'The resume itself does not name this trade') + (r.q ? ' and has matching training' : '') + '.', ev: proof?.ev || '', sure: r.jobs.length && lead > 3 ? 'high' : lead > 1.5 ? 'medium' : 'low', roles, other: null, ratings, must, strengths: [rel > 0 ? y1(rel) + ' of matching work' : '', r.q ? 'Training for this trade' : '', r.ks.length > 5 ? r.ks.length + ' trade skills stated' : ''].filter(Boolean), concerns };
   }
 
   // ---- opening files. Pages without text go through text recognition on this computer.
-  let eng = null, all = null; const OCRDIR = () => new URL('vendor/ocr/', document.baseURI).href;
+  const SLOTS = Math.max(2, Math.min((globalThis.navigator?.deviceMemory || 4) < 4 ? 2 : 4, (globalThis.navigator?.hardwareConcurrency || 4) - 1));
+  const slots = Array.from({ length: SLOTS }, () => ({ eng: null, all: null, busy: false })), queue = []; const OCRDIR = () => new URL('vendor/ocr/', document.baseURI).href;
   const loadLib = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => no({ code: 'ocr_missing' }); document.head.append(s); });
   const worker = langs => loadLib().then(() => Tesseract.createWorker(langs, 1, { workerPath: OCRDIR() + 'worker.min.js', corePath: OCRDIR(), langPath: OCRDIR(), workerBlobURL: false, errorHandler() {} })).catch(() => { throw { code: 'ocr_missing' }; });
-  let line = Promise.resolve(); const turn = f => { const r = line.then(f); line = r.catch(() => {}); return r; }; // one page at a time keeps memory low
-  const ocr = (canvas, signal) => turn(async () => {
+  // Several pages are recognised at the same time, one in each slot.
+  const turn = async f => { let s = slots.find(x => !x.busy); if (s) s.busy = true; else s = await new Promise(ok => queue.push(ok)); try { return await f(s); } finally { const n = queue.shift(); if (n) n(s); else s.busy = false; } };
+  const ocr = (canvas, signal, quick) => turn(async w => {
     if (signal?.aborted) throw { code: 'cancelled' }; const big = canvas.width < 1500 ? grow(canvas) : canvas;
-    eng ||= worker('eng'); let a; try { a = (await (await eng).recognize(big)).data; } catch (e) { eng = null; throw e.code ? e : { code: 'ocr_missing' }; }
-    if (a.confidence >= 72 && sane(a.text)) return a; if (signal?.aborted) throw { code: 'cancelled' };
-    all ||= worker('eng+hin+mar'); let b; try { b = (await (await all).recognize(big)).data; } catch { all = null; return a; }
+    w.eng ||= worker('eng'); let a; try { a = (await (await w.eng).recognize(big)).data; } catch (e) { w.eng = null; throw e.code ? e : { code: 'ocr_missing' }; }
+    if (a.confidence >= 72 && sane(a.text) || quick && a.confidence >= 45) return a; if (signal?.aborted) throw { code: 'cancelled' };
+    w.all ||= worker('eng+hin+mar'); let b; try { b = (await (await w.all).recognize(big)).data; } catch { w.all = null; return a; }
     return (/[\u0900-\u097f]{3}/.test(b.text) ? (b.text.match(HW) || []).length > 2 || b.confidence > a.confidence : b.confidence > a.confidence) ? b : a;
   });
+  // Stops the helpers after a batch, to give the memory back.
+  const rest = async () => { for (const s of slots) if (!s.busy) for (const k of ['eng', 'all']) { const w = s[k]; s[k] = null; if (w) await w.then(x => x.terminate()).catch(() => {}); } };
   const grow = c => { const k = 1800 / c.width, d = document.createElement('canvas'); d.width = 1800; d.height = Math.round(c.height * k); const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; };
-  async function open(blob, name, signal) {
-    const kind = READ.kind({ name }), pages = [], info = { ocr: false, conf: 100, ocrText: '', file: name }, cs = [], take = async cv => { const d = await ocr(cv, signal); info.ocr = true; cs.push(d.confidence); info.ocrText += '\n' + d.text; return d.text; };
+  // typedOnly: a file that needs text recognition is refused with { later: true }, so that typed resumes finish first.
+  async function open(blob, name, signal, typedOnly) {
+    const kind = READ.kind({ name }), info = { ocr: false, conf: 100, ocrText: '', file: name };
     if (kind === 'txt' || kind === 'docx') { const s = await READ.open(blob, name, 0, false); return { ...s, info }; }
-    if (kind === 'img') { const text = await take(await READ.imgCanvas(blob)); info.conf = cs[0]; return { text, pages: 1, note: '', info }; }
-    const pdf = await READ.openPdf(await blob.arrayBuffer()), n = Math.min(pdf.numPages, READ.MAX_PAGES);
-    for (let i = 1; i <= n; i++) {
-      if (signal?.aborted) throw { code: 'cancelled' };
-      const pg = await pdf.getPage(i), tc = await pg.getTextContent(), txt = tc.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' '), len = txt.replace(/\s/g, '').length;
-      if (len >= 60 && (len < 400 || sane(txt))) pages.push(txt); else { const cv = await READ.canvas(pg, 1900), o = await take(cv); cv.width = 0; pages.push(len >= 60 && !sane(o) ? txt : o); }
-    }
-    const note = pdf.numPages > n ? 'Only the first ' + n + ' of ' + pdf.numPages + ' pages were read. Check the original.' : ''; pdf.destroy(); if (cs.length) info.conf = Math.max(pages.some(x => x.length > 700 && sane(x)) && cs.length < n ? 70 : 0, cs.reduce((a, b) => a + b, 0) / cs.length); // typed pages with scanned certificates behind them
-    return { text: pages.join('\n\n'), pages: n, note, info };
+    if (typedOnly && kind === 'img') throw { later: true };
+    if (kind === 'img') { const d = await ocr(await READ.imgCanvas(blob), signal); return { text: d.text, pages: 1, note: '', info: { ...info, ocr: true, conf: d.confidence, ocrText: d.text } }; }
+    const pdf = await READ.openPdf(await blob.arrayBuffer());
+    try {
+      const n = Math.min(pdf.numPages, READ.MAX_PAGES), pages = [], scans = [];
+      for (let i = 1; i <= n; i++) { const tc = await (await pdf.getPage(i)).getTextContent(), txt = tc.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' '), len = txt.replace(/\s/g, '').length; pages.push(txt); if (len < 60 || len >= 400 && !sane(txt)) scans.push(i - 1); }
+      if (scans.length && typedOnly) throw { later: true };
+      const typed = pages.some((x, i) => !scans.includes(i) && x.length > 700 && sane(x)), conf = [], seen = [], todo = [...scans];
+      const work = async () => { while (todo.length) { if (signal?.aborted) throw { code: 'cancelled' }; const i = todo.shift(), cv = await READ.canvas(await pdf.getPage(i + 1), 1500); let d; try { d = await ocr(cv, signal, typed); } finally { cv.width = 0; } conf.push(d.confidence); seen[i] = d.text; if (!(pages[i].replace(/\s/g, '').length >= 60 && !sane(d.text))) pages[i] = d.text; } };
+      await Promise.all(Array.from({ length: Math.min(SLOTS, scans.length) }, work));
+      if (scans.length) Object.assign(info, { ocr: true, ocrText: seen.join('\n'), conf: Math.max(typed ? 70 : 0, conf.reduce((a, b) => a + b, 0) / conf.length) }); // typed pages with scanned certificates behind them
+      return { text: pages.join('\n\n'), pages: n, note: pdf.numPages > n ? 'Only the first ' + n + ' of ' + pdf.numPages + ' pages were read. Check the original.' : '', info };
+    } finally { pdf.destroy(); }
   }
-  return { extract, score, open, sane, LEX };
+  return { extract, score, open, rest, sane, LEX, SLOTS };
 })();
 if (typeof module !== 'undefined') module.exports = FREE;
