@@ -102,21 +102,23 @@ ${text ? '\n<resume>\n' + text.slice(0, 60000) + '\n</resume>' : ''}`;
   },
   // -> {profile, text, status, note, pages}
   async read(sample, blob, name, maxImg, signal) {
-    let src = await READ.open(blob, name, maxImg, false);
+    const free = sample.free?.(); let src, p;
+    if (free) { src = await FREE.open(blob, name, signal); src.images = []; } else src = await READ.open(blob, name, maxImg, false);
     if (!src.images.length && src.text.replace(/\s/g, '').length < 60)
       return { profile: {}, text: src.text, status: 'review', pages: src.pages, note: READ.kind({ name }) === 'docx' ? 'This Word file holds pictures, not text. Save it as PDF and upload it again.' : 'No readable text was found.' };
+    if (free) p = FREE.extract(BARI.mask(src.text), src.info); else {
     if (src.images.length > maxImg) src = await READ.longScan(sample, src, maxImg, signal);
-    let p = await READ.ask(sample, src, signal);
+    p = await READ.ask(sample, src, signal);
     if (!p.readable && READ.kind({ name }) === 'pdf' && !src.images.length && maxImg) { // old Hindi or Marathi fonts
       src = await READ.open(blob, name, maxImg, true); if (src.images.length > maxImg) src = await READ.longScan(sample, src, maxImg, signal); p = await READ.ask(sample, src, signal);
-    }
+    } }
     const s = v => v == null ? '' : BARI.mask(v).slice(0, 600), l = v => Array.isArray(v) ? v.slice(0, 40).map(s).filter(Boolean) : [];
     const y = parseFloat(p.claimed_years);
     const profile = {
       name: s(p.name), name_original: s(p.name_original), phone: s(p.phone), email: s(p.email), city: s(p.city), role: s(p.current_role), employer: s(p.current_employer),
       claimed: isFinite(y) ? y : null, kind: s(p.document), idCard: p.has_id_card === true, toCheck: l(p.to_check), jobs: (Array.isArray(p.jobs) ? p.jobs : []).slice(0, 25).map(j => ({ role: s(j && j.role), employer: s(j && j.employer), from: s(j && j.from), to: s(j && j.to), f: s(j && j.f), t: s(j && j.t), work: s(j && j.work) })),
       education: l(p.education), certificates: l(p.certificates), skills: l(p.skills), spoken: l(p.spoken_languages), docLang: l(p.languages_in_document),
-      salary: s(p.expected_salary), notice: s(p.notice_period), summary: s(p.summary), unclear: l(p.unclear), suspicious: p.suspicious === true, confidence: s(p.confidence)
+      salary: s(p.expected_salary), notice: s(p.notice_period), summary: s(p.summary), unclear: l(p.unclear), suspicious: p.suspicious === true, confidence: s(p.confidence), ...(free ? { by: 'free' } : {})
     };
     const w = BARI.worked(profile.jobs).years; profile.years = w != null ? Math.round(w * 10) / 10 : profile.claimed;
     const text = BARI.mask(src.text + (p.transcript ? '\n' + s2(p.transcript) : '')).trim().slice(0, 60000);

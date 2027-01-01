@@ -14,7 +14,7 @@ if (!window.claude) window.claude = (() => {
   let es; const listen = () => { if (es) return; es = new EventSource('/api/events'); let lost = false; es.onmessage = e => subs.has(e.data) && pull(e.data); es.onerror = () => { lost = true; }; es.onopen = () => { if (lost) { lost = false; for (const c of subs.keys()) pull(c); } }; };
   const doc = p => ({ id: p.split('/').pop(), path: p, get: async () => snap(p.split('/').pop(), freeze((await call('/api/doc?p=' + encodeURIComponent(p))).data)), set: async d => { await call('/api/doc?p=' + encodeURIComponent(p), J('PUT', d)); }, delete: async () => { await call('/api/doc?p=' + encodeURIComponent(p), { method: 'DELETE' }); } });
   const query = (c, by, dir, n) => ({ orderBy: (f, d = 'asc') => query(c, f, d, n), limit: k => query(c, by, dir, k), get: async () => { let l = await call('/api/list?c=' + c); if (by) l.sort((a, b) => (a.data[by] > b.data[by] ? 1 : a.data[by] < b.data[by] ? -1 : 0) * (dir === 'desc' ? -1 : 1)); return many(n ? l.slice(0, n) : l); }, onSnapshot: f => { if (!subs.has(c)) subs.set(c, new Set()); subs.get(c).add(f); listen(); pull(c); return () => subs.get(c).delete(f); } });
-  const db = { doc, collection: c => ({ ...query(c), doc: id => doc(c + '/' + (id || crypto.randomUUID())), add: async d => { const r = doc(c + '/' + crypto.randomUUID()); await r.set(d); return r; } }) };
+  const db = { reset: () => call('/api/reset', J('POST', { confirm: 'RESET' })), doc, collection: c => ({ ...query(c), doc: id => doc(c + '/' + (id || crypto.randomUUID())), add: async d => { const r = doc(c + '/' + crypto.randomUUID()); await r.set(d); return r; } }) };
 
   const sample = makeSample((d, signal) => call('/api/ai', J('POST', d, signal)));
 

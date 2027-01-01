@@ -1,7 +1,7 @@
 // Records, people and sessions in one SQLite file. Original resumes are kept as files beside it.
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
-import { mkdirSync, existsSync, readdirSync, copyFileSync, rmSync } from 'node:fs';
+import { mkdirSync, existsSync, readdirSync, copyFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const COLLECTIONS = ['vacancies', 'candidates', 'applications', 'approvals', 'questions', 'interviews', 'offers', 'handovers', 'plan', 'texts', 'log'];
@@ -39,14 +39,16 @@ export function openStore(dir) {
     logout: t => t && q.out.run(sha(t)),
     asset: id => q.asset.get(id), file: id => join(dir, 'assets', id),
     addAsset: (id, type, size) => q.addAsset.run(id, type, size, Date.now()), delAsset: id => q.delAsset.run(id),
+    // Everything except the trade list. Passwords and the audit table stay. Returns the files to remove.
+    reset() { const f = db.prepare('SELECT id FROM assets').all().map(r => r.id); db.exec("BEGIN; DELETE FROM docs WHERE NOT (col='vacancies' OR (col='approvals' AND id LIKE 'vac\\_%' ESCAPE '\\')); DELETE FROM assets; COMMIT;"); return f; },
     // One consistent copy of the records each day, and every original file once.
-    backup(to, keep = 30) {
+    backup(to, keep = 30, label = '') {
       mkdirSync(join(to, 'assets'), { recursive: true, mode: 0o700 });
-      const n = new Date(), name = `recruitment-${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}.sqlite`, f = join(to, name);
+      const n = new Date(), name = `recruitment-${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}${label ? '-' + label : ''}.sqlite`, f = join(to, name);
       if (existsSync(f)) rmSync(f); db.exec(`VACUUM INTO '${f.replaceAll("'", "''")}'`);
       for (const a of readdirSync(join(dir, 'assets'))) if (!existsSync(join(to, 'assets', a))) copyFileSync(join(dir, 'assets', a), join(to, 'assets', a));
-      for (const a of readdirSync(join(to, 'assets'))) if (!existsSync(join(dir, 'assets', a))) rmSync(join(to, 'assets', a)); // deleted people do not live on as files
-      const old = readdirSync(to).filter(x => /^recruitment-[\d-]+\.sqlite$/.test(x)).sort().slice(0, -keep); for (const o of old) rmSync(join(to, o)); return f;
+      for (const a of readdirSync(join(to, 'assets'))) if (!existsSync(join(dir, 'assets', a)) && Date.now() - statSync(join(to, 'assets', a)).mtimeMs > keep * 864e5) rmSync(join(to, 'assets', a)); // deleted files leave the backup after the same 30 days
+      const old = readdirSync(to).filter(x => /^recruitment-[\d-]+(?:before-reset-\d+)?\.sqlite$/.test(x)).sort().slice(0, -keep); for (const o of old) rmSync(join(to, o)); return f;
     }
   };
 }

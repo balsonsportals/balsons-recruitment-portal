@@ -6,3 +6,4 @@
 - **Locked sign-in:** five wrong passwords lock that person for 15 minutes.
 - **Update:** `git pull`, `npm test`, then restart.
 - **Before the first real use:** run `npm test`, read 10 resumes and compare with the originals, sign in as HR and check that hire approval is refused, practise one restore.
+- **Reset to zero:** Admin opens **All candidates**, then **Reset database to zero**, downloads a backup, types RESET and confirms. The server writes a `before-reset` backup first. Trade list changes, passwords and the audit table stay.

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, COLLECTIONS } from './store.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), PUB = join(ROOT, 'public');
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/logic.js': 'logic.js', '/trades.js': 'trades.js', '/reader.js': 'reader.js', '/app.js': 'app.js', '/local.js': 'local.js', '/sampler.js': 'sampler.js', '/browser.js': 'browser.js', '/manifest.webmanifest': 'manifest.webmanifest', '/icons/balsons-180.png': 'icons/balsons-180.png', '/icons/balsons-192.png': 'icons/balsons-192.png', '/icons/balsons-512.png': 'icons/balsons-512.png', '/icons/maskable-512.png': 'icons/maskable-512.png', '/logo.png': 'logo.png', '/pressshop.jpg': 'pressshop.jpg', '/vendor/pdf.min.js': 'vendor/pdf.min.js', '/vendor/pdf.worker.min.js': 'vendor/pdf.worker.min.js', '/vendor/mammoth.browser.min.js': 'vendor/mammoth.browser.min.js', '/login': 'login.html', '/login.js': 'login.js' };
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/logic.js': 'logic.js', '/trades.js': 'trades.js', '/reader.js': 'reader.js', '/app.js': 'app.js', '/local.js': 'local.js', '/sampler.js': 'sampler.js', '/free.js': 'free.js', '/questions.js': 'questions.js', '/browser.js': 'browser.js', '/manifest.webmanifest': 'manifest.webmanifest', '/icons/balsons-180.png': 'icons/balsons-180.png', '/icons/balsons-192.png': 'icons/balsons-192.png', '/icons/balsons-512.png': 'icons/balsons-512.png', '/icons/maskable-512.png': 'icons/maskable-512.png', '/logo.png': 'logo.png', '/pressshop.jpg': 'pressshop.jpg', '/vendor/pdf.min.js': 'vendor/pdf.min.js', '/vendor/pdf.worker.min.js': 'vendor/pdf.worker.min.js', '/vendor/mammoth.browser.min.js': 'vendor/mammoth.browser.min.js', '/login': 'login.html', '/login.js': 'login.js' };
 const OPEN = new Set(['/login', '/login.js', '/style.css', '/logo.png', '/pressshop.jpg']), MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
 const KINDS = { 'application/pdf': b => b.subarray(0, 1024).includes('%PDF-'), 'image/png': b => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), 'image/jpeg': b => b[0] === 0xff && b[1] === 0xd8, 'image/webp': b => b.subarray(8, 12).toString() === 'WEBP', 'text/plain': b => !b.includes(0) };
 const CSP = "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -72,6 +72,11 @@ export function makeServer(o) {
     if (am) { const a = st.asset(am[1]); if (!a) { if (m === 'DELETE') return send(res, { deleted: false }); throw bad('not_found', 404); }
       if (m === 'DELETE') { await rm(st.file(a.id), { force: true }); st.delAsset(a.id); st.audit(role, 'file deleted', a.id); return send(res, { deleted: true }); }
       if (m === 'GET') { res.writeHead(200, { 'content-type': a.type, 'cache-control': 'private, no-store', 'content-disposition': 'inline', 'content-security-policy': "sandbox; default-src 'none'" }); return res.end(await readFile(st.file(a.id))); } }
+    if (p === '/api/reset' && m === 'POST') {
+      if (role !== 'admin') throw bad('invalid_argument', 403); if ((await json(req, 1000)).confirm !== 'RESET') throw bad('invalid_argument');
+      if (o.backups) try { st.backup(o.backups, 30, 'before-reset-' + Date.now()); } catch (e) { console.error('BACKUP FAILED, reset refused', e.message); throw bad('unavailable', 500); }
+      for (const id of st.reset()) await rm(st.file(id), { force: true }); st.audit(role, 'reset', 'all records'); for (const c of COLLECTIONS) tell(c); return send(res, {});
+    }
     if (p === '/api/ai' && m === 'POST') return await ai(req, res);
     throw bad('not_found', 404);
   }

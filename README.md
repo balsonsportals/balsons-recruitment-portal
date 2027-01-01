@@ -20,8 +20,14 @@ There are two ways to run it. Both use the same pages.
 Download the repository and open `index.html` in Chrome or Edge. No server, account or installation is needed.
 
 1. Press **I have a backup file** and choose the backup downloaded from the Claude version. All candidates, scores, questions and reports appear.
-2. Rank, confirm trades, interview, hire and print as usual. This needs no AI.
-3. To read **new** resumes here, press **Connect AI** and enter an Anthropic API key, which is billed. The key stays in that tab's memory and is forgotten on reload. To avoid the cost, read new resumes in the Claude version and restore a fresh backup here.
+2. Drop in new resumes. The **free reader** reads them on your own computer, suggests the trade, scores and writes interview questions. No key, no payment, and no resume leaves the browser.
+3. Rank, confirm trades, interview, hire and print as usual.
+
+### What the free reader can and cannot do
+
+It uses fixed rules and the open-source Tesseract text recognition (English, Hindi, Marathi), not a large AI model. Check its results before every decision. Scans take about 5 to 10 seconds a page and work from the web link, not from a double-clicked copy. Free cloud AI plans are not used on purpose: Google's free Gemini terms, for example, say not to send personal information.
+
+For difficult resumes and **Ask AI**, press **Free reader is on** and enter an Anthropic API key, which is billed. The key stays in that tab's memory and is forgotten on reload. Or read the resumes in the Claude version and restore a backup here: it also fills in files that are saved but not read yet.
 
 **Download a backup after every working day.** Clearing browser data deletes the records, and another browser or computer does not see them. The records are not encrypted, so use a computer with its own password.
 
@@ -69,6 +75,8 @@ Original resume files are not in the backup. To see originals here, keep your ow
 | `public/logic.js` | Scoring, ranking, ID hiding, job dates, staffing plan |
 | `public/trades.js` | Trades, offer letter conditions, how long records are kept |
 | `public/reader.js` | Reading PDF, Word, photos and scans |
+| `public/free.js`, `public/questions.js` | Free reader, scoring rules and ready-made interview questions |
+| `public/vendor/ocr/` | Tesseract text recognition (Apache 2.0) |
 | `public/browser.js` | Frontend-only mode: keeps records in the browser |
 | `public/local.js` | Connects the pages to your own server |
 | `public/sampler.js` | Talks to the AI |

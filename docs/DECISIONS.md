@@ -23,4 +23,4 @@ The original specification named 35 reports without listing them, so this list i
 ## Different from the first specification
 
 - SQLite on your own server replaces Google Sheets and Apps Script. HR therefore never gets direct access to the data file.
-- Resumes are sent to Anthropic's AI service to be read. The first specification had this off by default.
+- With Claude, resumes are sent to Anthropic's AI service to be read. The free reader on the web link sends nothing. The first specification had this off by default.
