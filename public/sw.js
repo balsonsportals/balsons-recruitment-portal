@@ -1,5 +1,5 @@
 // Keeps the portal pages for offline use. Candidate records are never put in this cache.
-const NAME = 'balsons-recruitment-shell-11', SHELL = ['./index.html', 'style.css', 'logic.js', 'trades.js', 'extra.js', 'reader.js', 'sampler.js', 'free.js', 'questions.js', 'ai.js', 'config.js', 'cloud.js', 'browser.js', 'app.js', 'logo.png', 'pressshop.jpg', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/mammoth.browser.min.js'].map(f => new URL(f, self.location).href);
+const NAME = 'balsons-recruitment-shell-12', SHELL = ['./index.html', 'style.css', 'logic.js', 'trades.js', 'extra.js', 'reader.js', 'sampler.js', 'free.js', 'questions.js', 'ai.js', 'config.js', 'cloud.js', 'browser.js', 'app.js', 'logo.png', 'pressshop.jpg', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/mammoth.browser.min.js'].map(f => new URL(f, self.location).href);
 const LATER = new URL('vendor/ocr/', self.location).href; // text recognition is kept after its first use
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('balsons-recruitment-shell') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
