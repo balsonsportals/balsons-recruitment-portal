@@ -50,7 +50,7 @@ export function makeServer(o) {
     const role = st.who(cookie(req));
     if (m === 'GET' && STATIC[p]) {
       if (!role && !OPEN.has(p)) { res.writeHead(302, { location: '/login' }); return res.end(); }
-      const f = STATIC[p]; let b = await readFile(join(PUB, f)); if (f === 'index.html') b = b.toString().replace('<script src="sampler.js"></script>', '<script src="sampler.js"></script>\n<script src="local.js"></script>');
+      const f = STATIC[p]; let b = await readFile(join(PUB, f)); if (f === 'index.html') b = b.toString().replace(/<script src="sampler\.js[^>]*><\/script>/, '$&\n<script src="local.js"></script>');
       res.writeHead(200, { 'content-type': MIME[f.split('.').pop()], 'cache-control': 'no-cache' }); return res.end(b);
     }
     if (!role) throw bad('not_granted', 401);
