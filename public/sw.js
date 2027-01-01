@@ -1,0 +1,5 @@
+// Keeps the portal pages for offline use. Candidate records are never put in this cache.
+const NAME = 'balsons-recruitment-shell-2', SHELL = ['./index.html', 'style.css', 'logic.js', 'trades.js', 'reader.js', 'sampler.js', 'browser.js', 'app.js', 'logo.png', 'pressshop.jpg', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/mammoth.browser.min.js'].map(f => new URL(f, self.location).href);
+self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('balsons-recruitment-shell') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => { const u = e.request.url.split(/[?#]/)[0].replace(/\/$/, '/index.html'); if (e.request.method === 'GET' && SHELL.includes(u)) e.respondWith(fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(NAME).then(c => c.put(u, k)); } return r; }).catch(() => caches.match(u))); });

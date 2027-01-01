@@ -1,5 +1,5 @@
 // Turns an uploaded file into text and page pictures, then asks Claude to read it.
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
 const READ = {
   MAX_PAGES: 30,
   kind(f) {

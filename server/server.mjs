@@ -8,8 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, COLLECTIONS } from './store.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), PUB = join(ROOT, 'public');
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/logic.js': 'logic.js', '/trades.js': 'trades.js', '/reader.js': 'reader.js', '/app.js': 'app.js', '/local.js': 'local.js', '/logo.png': 'logo.png', '/pressshop.jpg': 'pressshop.jpg', '/vendor/pdf.min.js': 'vendor/pdf.min.js', '/vendor/pdf.worker.min.js': 'vendor/pdf.worker.min.js', '/vendor/mammoth.browser.min.js': 'vendor/mammoth.browser.min.js', '/login': 'login.html', '/login.js': 'login.js' };
-const OPEN = new Set(['/login', '/login.js', '/style.css', '/logo.png', '/pressshop.jpg']), MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg' };
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/logic.js': 'logic.js', '/trades.js': 'trades.js', '/reader.js': 'reader.js', '/app.js': 'app.js', '/local.js': 'local.js', '/sampler.js': 'sampler.js', '/browser.js': 'browser.js', '/manifest.webmanifest': 'manifest.webmanifest', '/icons/balsons-180.png': 'icons/balsons-180.png', '/icons/balsons-192.png': 'icons/balsons-192.png', '/icons/balsons-512.png': 'icons/balsons-512.png', '/icons/maskable-512.png': 'icons/maskable-512.png', '/logo.png': 'logo.png', '/pressshop.jpg': 'pressshop.jpg', '/vendor/pdf.min.js': 'vendor/pdf.min.js', '/vendor/pdf.worker.min.js': 'vendor/pdf.worker.min.js', '/vendor/mammoth.browser.min.js': 'vendor/mammoth.browser.min.js', '/login': 'login.html', '/login.js': 'login.js' };
+const OPEN = new Set(['/login', '/login.js', '/style.css', '/logo.png', '/pressshop.jpg']), MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
 const KINDS = { 'application/pdf': b => b.subarray(0, 1024).includes('%PDF-'), 'image/png': b => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), 'image/jpeg': b => b[0] === 0xff && b[1] === 0xd8, 'image/webp': b => b.subarray(8, 12).toString() === 'WEBP', 'text/plain': b => !b.includes(0) };
 const CSP = "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const bad = (code, status = 400) => Object.assign(new Error(code), { code, status });
@@ -50,7 +50,7 @@ export function makeServer(o) {
     const role = st.who(cookie(req));
     if (m === 'GET' && STATIC[p]) {
       if (!role && !OPEN.has(p)) { res.writeHead(302, { location: '/login' }); return res.end(); }
-      const f = STATIC[p]; let b = await readFile(join(PUB, f)); if (f === 'index.html' || f === 'reader.js') b = b.toString().replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/(?:pdfjs-dist@[\d.]+\/build|mammoth@[\d.]+)\//g, '/vendor/').replace('<script src="logic.js">', '<script src="local.js"></script>\n<script src="logic.js">');
+      const f = STATIC[p]; let b = await readFile(join(PUB, f)); if (f === 'index.html') b = b.toString().replace('<script src="sampler.js"></script>', '<script src="sampler.js"></script>\n<script src="local.js"></script>');
       res.writeHead(200, { 'content-type': MIME[f.split('.').pop()], 'cache-control': 'no-cache' }); return res.end(b);
     }
     if (!role) throw bad('not_granted', 401);

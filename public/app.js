@@ -14,7 +14,7 @@ const when = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', mont
 const rup = n => n ? '₹' + Number(n).toLocaleString('en-IN') : '';
 const one = n => (Math.round(n * 10) / 10).toFixed(1);
 let tt; const toast = m => { $('#toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 5200); };
-const say = e => ({ not_granted: 'Claude was not allowed to read resumes here. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'The Claude usage limit is reached for now. Your work is saved. Press Continue later.', session_expired: 'Your sign-in has expired. Sign in again, then press Continue.', refused: 'Claude declined this file.', invalid_json: 'The answer came back incomplete. Try again.', quota_exceeded: 'Storage is full. Delete old candidates first.', invalid_argument: 'You do not have permission to save this.' }[e && e.code] || 'Something failed. Try again.');
+const say = e => ({ no_key: 'Connect the AI first: press Connect AI in the sidebar. Your files are saved.', not_granted: 'Claude was not allowed to read resumes here. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'The Claude usage limit is reached for now. Your work is saved. Press Continue later.', session_expired: 'Your sign-in has expired. Sign in again, then press Continue.', refused: 'Claude declined this file.', invalid_json: 'The answer came back incomplete. Try again.', quota_exceeded: 'Storage is full. Delete old candidates first.', invalid_argument: 'You do not have permission to save this.' }[e && e.code] || 'Something failed. Try again.');
 
 // ---------- saving ----------
 async function put(path, data, how = 'set') {
@@ -111,7 +111,7 @@ async function readAll(ids, prev) {
         await put('candidates/' + id, u); D.candidates[id] = u; row = 0;
       } catch (e) {
         if (e.code === 'cancelled') break;
-        if (['rate_limited', 'not_granted', 'sampling_disabled', 'session_expired', 'not_declared', 'capability_disabled', 'revoked', 'quota_exceeded'].includes(e.code)) { R.stop = say(e); break; }
+        if (['rate_limited', 'no_key', 'not_granted', 'sampling_disabled', 'session_expired', 'not_declared', 'capability_disabled', 'revoked', 'quota_exceeded'].includes(e.code)) { R.stop = say(e); break; }
         const m = e.lost ? 'Add this file again to read it.' : e.name === 'PasswordException' ? 'This PDF needs a password.' : e.name === 'InvalidPDFException' ? 'This PDF is damaged.' : e.code === 'images_unavailable' ? 'Scans cannot be read in this view.' : e.code ? say(e) : 'This file could not be opened.';
         const u = { ...c, status: 'failed', note: m }; D.candidates[id] = u; await put('candidates/' + id, u).catch(() => {});
         if (e.code === 'upstream_error' && ++row >= 3) R.stop = 'The connection to Claude keeps failing. Press Continue in a few minutes.';
@@ -268,7 +268,7 @@ function vUpload() {
   const best = ks.map(k => ranked(k).top[0]).filter(Boolean).sort((a, b) => b.score.pct - a.score.pct).slice(0, 6), l = todo();
   return `${!sample ? '<div class="warn"><b>AI reading is not available in this view.</b> Open the page in Claude while signed in, or set the AI key on your own server.</div>' : !maxImg ? '<div class="warn"><b>Scans cannot be read in this view.</b> Typed PDF and Word files still work.</div>' : ''}
 <div class="flow">${flow.map(f => `<button data-a="go" data-t="${f[2]}"><span class="big">${f[1]}</span>${f[0]}</button>`).join('')}</div>
-<div class="two grid"><section class="panel"><h3>${l.length ? 'Do this next' : n ? 'Nothing is waiting for you' : 'Start with your first resumes'}</h3>${l.length ? `<div class="acts">${l.map(x => `<div class="${x[4] ? 'hotrow' : ''}"><span class="big">${x[0]}</span><span class="m">${x[1]}</span><button ${x[3]} ${run && /resume|score/.test(x[3]) ? 'disabled' : ''}>${x[2]}</button></div>`).join('')}</div>` : `<p>${n ? 'Upload more resumes or hold the next interview.' : 'Drop the files above. Everything else follows from them.'}</p>`}</section>
+<div class="two grid"><section class="panel"><h3>${l.length ? 'Do this next' : n ? 'Nothing is waiting for you' : 'Start with your first resumes'}</h3>${l.length ? `<div class="acts">${l.map(x => `<div class="${x[4] ? 'hotrow' : ''}"><span class="big">${x[0]}</span><span class="m">${x[1]}</span><button ${x[3]} ${run && /resume|score/.test(x[3]) ? 'disabled' : ''}>${x[2]}</button></div>`).join('')}</div>` : `<p>${n ? 'Upload more resumes or hold the next interview.' : 'Drop the files above. Everything else follows from them.'}</p>${n ? '' : '<div class="row"><button data-a="openBak">I have a backup file</button></div>'}`}</section>
 <section class="panel"><h3>People by trade</h3>${ks.length ? `<div class="bars">${ks.slice(0, 9).map(k => `<button data-a="openTrade" data-id="${k}"><span>${esc(tName(k))}</span><span class="pts"><i style="width:${g[k].length / max * 100}%;background:#0097b2"></i></span><b>${g[k].length}</b></button>`).join('')}</div>` : '<p class="note">Trades appear here after the first scan.</p>'}</section></div>
 ${best.length ? `<section class="panel"><h3>Best person in each trade</h3><div class="stars">${best.map(r => { const c = D.candidates[r.app.cand]; return `<button data-a="dos" data-id="${r.app.cand}">${ring(r.score.pct)}<span><b>${esc(nm(c))}</b><small>${esc(tName(r.app.vac))}</small></span></button>`; }).join('')}</div></section>` : ''}`;
 }
@@ -560,6 +560,7 @@ const A = {
   async okAll() { const l = clear(); for (const id of l) { const u = { ...D.candidates[id], okTrade: D.candidates[id].trade, okAt: Date.now(), okBy: owner ? 'Admin' : 'HR' }; if (!await save('candidates/' + id, u)) break; D.candidates[id] = u; } note('Confirmed ' + l.length + ' clear trades'); paint(true); },
   async need(e) { const n = Math.max(0, (D.plan[e.t]?.n || 0) + +e.d); D.plan[e.t] = { n }; paint(true); clearTimeout(needT[e.t]); needT[e.t] = setTimeout(() => save('plan/' + e.t, { n: D.plan[e.t].n }).then(() => delete needT[e.t]), 400); },
   async notice(e) { const u = { ...D.candidates[e.id], notice: Date.now() }; if (await save('candidates/' + e.id, u)) { D.candidates[e.id] = u; note('Privacy notice given to ' + u.no); drawDlg(); } }, rep(e) { S.rep = +e.n; paint(true); scrollTo(0, 0); enter(); }, repCsv() { const r = REP.find(x => x[0] === S.rep), t = r[3](); give('BALSONS R' + String(r[0]).padStart(2, '0') + ' ' + safe(r[1]) + '.csv', B.csv([r[2], ...t])); }, repFile() { const r = REP.find(x => x[0] === S.rep), t = r[3](); give('BALSONS R' + String(r[0]).padStart(2, '0') + ' ' + safe(r[1]) + '.html', page('R' + r[0] + '. ' + r[1], `<p>Made ${esc(when(Date.now()))}. ${t.length} rows. Confidential.</p><table><tr>${r[2].map(h => `<th>${esc(h)}</th>`).join('')}</tr>${t.map(x => `<tr>${x.map(y => `<td>${esc(y)}</td>`).join('')}</tr>`).join('')}</table>`)); },
+  openBak() { S.open.add('bak'); go('people'); },
   show(e) { S.filt = e.f; S.find = ''; go('people'); }, backup, askOpen() { const a = $('#ask'); a.hidden = false; drawChat(); $('#askText').focus(); }, askClose() { $('#ask').hidden = true; $('#askBtn').focus(); }, askNew() { S.chat = []; drawChat(); },
   askAbout(e) { A.closeDlg(); A.askOpen(); ask('Tell me about [' + e.no.slice(-5) + ']: strengths, doubts, best use at BALSONS and what to ask in the interview.'); },
   planFile, async dropOrig(e) { const c = D.candidates[e.id]; try { await assets.delete(c.file.asset); } catch { return toast('The original could not be removed.'); } const u = { ...c, file: { ...c.file, asset: null, note: 'Removed because it held an identity card.' } }; files.delete(e.id); if (await save('candidates/' + e.id, u)) { D.candidates[e.id] = u; note('Removed the original file of ' + c.no); drawDlg(); } },
@@ -573,7 +574,7 @@ let late = false;
 function paint(force) {
   if (!ready) return; const a = document.activeElement;
   if (!force && a && a !== document.body && $('#view').contains(a) && a.matches('input:not([type=checkbox]):not([type=file]),select,textarea')) { late = true; return; } late = false;
-  const ids = Object.keys(D.vacancies).sort((x, y) => D.vacancies[y].at - D.vacancies[x].at); const cnt = i => appsOf(i).length; ids.sort((x, y) => cnt(y) - cnt(x)); if (!D.vacancies[S.vac]) S.vac = ids[0] || '';
+  const ids = Object.keys(D.vacancies).sort((x, y) => D.vacancies[y].at - D.vacancies[x].at); const cnt = i => appsOf(i).length; ids.sort((x, y) => cnt(y) - cnt(x)); if (!D.vacancies[S.vac] || (!S.picked && !cnt(S.vac))) S.vac = ids[0] || '';
   const sel = $('#vacSel'); if (document.activeElement !== sel) { sel.innerHTML = ids.map(i => `<option value="${i}">${esc(D.vacancies[i].title)} (${cnt(i)})</option>`).join(''); sel.value = S.vac; } $('.pick').hidden = !['top', 'interview', 'hire'].includes(S.tab);
   const n = { trades: Object.values(D.candidates).filter(c => c.status === 'ready' && c.trade && !isOk(c)).length, upload: Object.values(D.candidates).filter(c => c.status === 'review').length, top: V() ? ranked(S.vac).top.length : 0, hire: V() ? appsOf(S.vac).filter(a => a.stage === 'selected').length : 0, people: Object.keys(D.candidates).length };
   $('#who').textContent = owner ? 'You are Admin' : 'You are HR'; const fid = a?.id;
@@ -595,7 +596,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'vacSel') { S.vac = t.value; S.draft = null; S.iv = ''; paint(true); }
+  if (t.id === 'vacSel') { S.vac = t.value; S.picked = 1; S.draft = null; S.iv = ''; paint(true); }
   else if (t.id === 'pick') { const l = [...t.files]; t.value = ''; addFiles(l); }
   else if (t.id === 'restore') { const f = t.files[0]; t.value = ''; if (f) restore(f); } else if (t.id === 'hide') { S.hide = t.checked; paint(true); } else if (t.id === 'ivSel') { S.iv = t.value; paint(true); } else if (t.id === 'filt') { S.filt = t.value; paint(true); }
   else if (t.dataset.i && S.tab === 'interview') { S.invite[t.dataset.i] = t.value; const id = t.id; setTimeout(() => paint(!document.activeElement?.matches('#view input')), 0); late = true; }
@@ -624,7 +625,7 @@ async function start(keep) {
   const first = new Promise(ok => { for (const c of COLS) db.collection(c).onSnapshot(s => {
     const o = {}; for (const d of s.docs) o[d.id] = d.data(); if (c === 'vacancies') Object.assign(o, { ...TRADES, ...o }); if (c === 'plan') for (const k in needT) if (D.plan[k]) o[k] = D.plan[k]; if (c === 'interviews') for (const k in ivT) if (D[c][k]) o[k] = D[c][k]; D[c] = o; if (!s.metadata.fromCache) loaded.add(c); if (loaded.size === COLS.length) ok(); paint();
   }, e => { gone = e.code === 'revoked' ? 'Access has ended or changed. Reload the page.' : 'Reload the page to try again.'; ok(); paint(true); }); });
-  fetch('logo.png').then(r => r.blob()).then(b => { const f = new FileReader(); f.onload = () => logo = f.result; f.readAsDataURL(b); }).catch(() => {});
+  fetch('logo.png').then(r => r.blob()).then(b => { const f = new FileReader(); f.onload = () => logo = f.result; f.readAsDataURL(b); }).catch(() => { logo = new URL('logo.png', location.href).href; });
   db.collection('log').orderBy('t', 'desc').limit(100).get().then(s => { log = s.docs.map(d => d.data()); paint(); }).catch(() => {});
   const rest = Promise.all([use('assets').then(x => assets = x), use('downloads').then(x => downloads = x), use('sample').then(async x => { sample = x; maxImg = x ? (await x.limits().catch(() => null))?.images?.maxCount || 0 : 0; })]);
   await first; clearTimeout(slow); ready = true; paint(true); enter(); rest.then(() => paint());

@@ -2,9 +2,34 @@
 
 Drop in up to 100 resumes (English, Hindi or Marathi, typed or scanned). The AI reads them, suggests the best trade for each person and ranks the top 10 per trade with quotes as proof. People confirm the trade, interview, approve and hire.
 
-**Keep this repository private.** It holds no candidate records, and it must stay that way: `data/`, `backups/`, `.env`, PDF, Word and backup files are ignored by Git.
+This repository holds no candidate records, and that must never change: `data/`, `backups/`, `.env`, PDF, Word and backup files are ignored by Git.
 
-## Start on a computer
+There are two ways to run it. Both use the same pages.
+
+| | Frontend only | With your own server |
+|---|---|---|
+| Cost | Nothing | A computer that stays on |
+| Opens from | `index.html`, GitHub Pages or any static host | `npm start` or Docker |
+| Records | In one browser on one computer | In one database for Admin and HR |
+| Sign-in | None, so protect the computer | Admin and HR passwords |
+| HR blocked from approving | No, one person does everything | Yes |
+| Backup | Download it yourself | Every day, by itself |
+
+## Frontend only
+
+Download the repository and open `index.html` in Chrome or Edge. No server, account or installation is needed.
+
+1. Press **I have a backup file** and choose the backup downloaded from the Claude version. All candidates, scores, questions and reports appear.
+2. Rank, confirm trades, interview, hire and print as usual. This needs no AI.
+3. To read **new** resumes here, press **Connect AI** and enter an Anthropic API key, which is billed. The key stays in that tab's memory and is forgotten on reload. To avoid the cost, read new resumes in the Claude version and restore a fresh backup here.
+
+**Download a backup after every working day.** Clearing browser data deletes the records, and another browser or computer does not see them. The records are not encrypted, so use a computer with its own password.
+
+### As a website on GitHub Pages
+
+In the repository open **Settings**, then **Pages**, choose **Deploy from a branch**, `main` and `/ (root)`. On the free GitHub plan the repository must be public for this. The website holds only the program: each visitor sees an empty portal, never your candidates.
+
+## With your own server
 
 Needs Node.js 22.13 or newer. There is nothing else to install.
 
@@ -44,7 +69,9 @@ Original resume files are not in the backup. To see originals here, keep your ow
 | `public/logic.js` | Scoring, ranking, ID hiding, job dates, staffing plan |
 | `public/trades.js` | Trades, offer letter conditions, how long records are kept |
 | `public/reader.js` | Reading PDF, Word, photos and scans |
-| `public/local.js` | Connects the pages to this server |
+| `public/browser.js` | Frontend-only mode: keeps records in the browser |
+| `public/local.js` | Connects the pages to your own server |
+| `public/sampler.js` | Talks to the AI |
 | `server/` | Sign-in, records, files, AI connection, daily backup |
 | `tests/` | `npm test` |
 | `docs/` | Decisions, privacy and operation |
