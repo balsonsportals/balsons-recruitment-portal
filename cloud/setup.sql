@@ -83,7 +83,7 @@ begin
   perform pg_advisory_xact_lock(20270101);
   return query select data->'file'->>'asset' from public.docs where col = 'candidates' and not gone and data->'file'->>'asset' is not null;
   update public.docs set data = '{}', gone = true, seq = nextval('private.docs_seq'), at = now() where not gone and not (col = 'vacancies' or (col = 'approvals' and id like 'vac\_%'));
-  delete from private.counters; perform private.write_audit('reset', 'all records');
+  delete from private.counters where kind is not null; perform private.write_audit('reset', 'all records');
 end $$;
 
 -- Admin gives or removes access. The person must first exist under Authentication > Users.
