@@ -75,7 +75,7 @@ if (!window.claude && window.BALSONS_CLOUD?.url) window.claude = (() => {
   const query = (c, by, dir, n) => ({ orderBy: (f, d = 'asc') => query(c, f, d, n), limit: k => query(c, by, dir, k),
     get: async () => { if (c === 'log' && by) return many((await call(`/rest/v1/docs?select=id,data&col=eq.log&gone=is.false&order=seq.${dir}&limit=${n || 100}`)).map(r => [r.id, { data: freeze(r.data) }])); await sync([c]); let l = [...cache[c]]; if (by) l.sort((a, b) => (a[1].data[by] > b[1].data[by] ? 1 : -1) * (dir === 'desc' ? -1 : 1)); return many(n ? l.slice(0, n) : l); },
     onSnapshot: f => { if (!subs.has(c)) subs.set(c, new Set()); subs.get(c).add(f); late.add(c); kick(); return () => subs.get(c).delete(f); } });
-  const db = { shared: true, doc, collection: c => ({ ...query(c), doc: id => doc(c + '/' + (id || crypto.randomUUID())), add: async d => { const r = doc(c + '/' + crypto.randomUUID()); await r.set(d); return r; } }), nextNo: k => rpc('next_no', { k }),
+  const db = { shared: true, doc, collection: c => ({ ...query(c), doc: id => doc(c + '/' + (id || crypto.randomUUID())), add: async d => { const r = doc(c + '/' + crypto.randomUUID()); await r.set(d); return r; } }), nextNo: k => rpc('next_no', { k }), ids: async c => { const o = []; for (let n = 0; ; n += 1000) { const l = await call(`/rest/v1/docs?select=id&col=eq.${c}&gone=is.false&order=id&limit=1000&offset=${n}`); o.push(...l.map(r => r.id)); if (l.length < 1000) return o; } },
     reset: async () => { const files = await rpc('reset_all', { word: 'RESET' }); for (const c in cache) { delete cache[c]; } for (let i = 0; i < files.length; i += 100) await call('/storage/v1/object/resumes', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: files.slice(i, i + 100) }) }); kick(); } };
 
   // ---------- original files: private, opened only with a staff login ----------
@@ -85,6 +85,7 @@ if (!window.claude && window.BALSONS_CLOUD?.url) window.claude = (() => {
   // ---------- records that an earlier version saved only in this browser ----------
   const old = f => new Promise((ok, no) => { const r = indexedDB.open('balsons-recruitment', 1); let born = false; r.onupgradeneeded = () => { born = true; r.transaction.abort(); }; r.onerror = () => born ? ok(null) : no({ code: 'unavailable' }); r.onsuccess = () => { const q = f(r.result); q.onsuccess = () => { r.result.close(); ok(q.result); }; q.onerror = () => { r.result.close(); no({ code: 'unavailable' }); }; }; });
   const local = {
+    keys: () => old(d => d.transaction('docs').objectStore('docs').getAllKeys()),
     list: async () => { const k = await old(d => d.transaction('docs').objectStore('docs').getAllKeys()); if (!k) return []; const out = []; for (const x of k) out.push([x, await old(d => d.transaction('docs').objectStore('docs').get(x))]); return out; },
     file: id => old(d => d.transaction('files').objectStore('files').get(id)),
     clear: () => new Promise((ok, no) => { const r = indexedDB.deleteDatabase('balsons-recruitment'); r.onsuccess = ok; r.onerror = r.onblocked = () => no({ code: 'unavailable' }); })
