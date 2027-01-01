@@ -1,0 +1,13 @@
+{
+  "name": "balsons-recruitment-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BALSONS recruitment portal: reads resumes, suggests trades, ranks, interviews and hires",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.mjs",
+    "password": "node --env-file-if-exists=.env server/password.mjs",
+    "test": "node --test"
+  }
+}

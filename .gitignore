@@ -1,0 +1,9 @@
+# Candidate records and secrets never go to Git
+.env
+data/
+backups/
+*.sqlite*
+*.pdf
+*.docx
+*backup*.json
+node_modules/

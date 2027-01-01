@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BALSONS recruitment desk</title>
+<meta name="claude:search" content="BALSONS recruitment portal, also known as an applicant tracker or resume screener. A left sidebar leads to a workspace where HR drops up to 100 resumes, confirms the trade the AI suggests, sees the top 10 per trade, interviews, hires and plans staffing. An AI assistant answers questions about candidates. Navy, teal and red company branding with an animated crane lifting a resume.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo"><img src="logo.png" width="640" height="282" alt="BALSONS"></div>
+  <h1>Recruitment desk</h1>
+  <nav id="tabs" aria-label="Recruitment steps"></nav>
+  <div class="me"><span id="who"></span><small>BALSONS Heavy Lift &amp; Shift, Pune</small></div>
+</aside>
+<div class="work">
+  <div class="topbar">
+    <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><input id="gfind" type="search" placeholder="Find a person, skill or city" aria-label="Find a person, skill or city"></label>
+    <div class="pick" hidden><label for="vacSel">Trade</label><select id="vacSel"></select></div>
+    <button id="askBtn" data-a="askOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Ask AI</button>
+  </div>
+  <div id="run" role="status" hidden></div>
+  <section id="hero" hidden>
+    <img src="pressshop.jpg" alt="">
+    <svg class="lift" viewBox="0 0 300 420" aria-hidden="true"><g class="trolley"><path d="M0 0H300" stroke="none"/><rect x="118" y="0" width="64" height="16" rx="3" fill="#e9a93a"/><g class="hook"><path d="M150 16V120M138 16V112M162 16V112" stroke="#d6e6ea" stroke-width="2.5"/><rect x="128" y="108" width="44" height="20" rx="4" fill="#e9a93a"/><path d="M150 128L76 166M150 128L224 166" stroke="#d6e6ea" stroke-width="3"/><g class="cv"><rect x="62" y="166" width="176" height="226" rx="8" fill="#fff"/><path d="M62 174a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8v44H62z" fill="#0097b2"/><path d="M196 166h34a8 8 0 0 1 8 8v20h-62z" fill="#e64646"/><circle cx="92" cy="192" r="14" fill="#fff"/><path d="M114 187h54M114 198h36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g stroke="#b9d6dc" stroke-width="6" stroke-linecap="round" class="ln"><path d="M80 242h132"/><path d="M80 262h112"/><path d="M80 282h140"/><path d="M80 302h92"/><path d="M80 322h126"/><path d="M80 342h104"/><path d="M80 362h134"/></g><g class="beam"><rect x="54" y="222" width="192" height="26" fill="#0097b2" opacity=".28"/><path d="M54 248H246" stroke="#e64646" stroke-width="3"/></g></g></g></g></svg>
+    <div id="drop"><h2>Drop resumes.<br>The AI does the lifting.</h2><p>It reads every line in English, Hindi or Marathi, suggests the best trade and ranks the top 10. You confirm.</p><input id="pick" type="file" multiple accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp" aria-label="Choose resume files" disabled><label for="pick" class="pickBtn">Choose resumes</label><small>Up to 100 files: PDF, Word, photo or scan. Claude reads the files you add, and people make every hiring decision.</small></div>
+  </section>
+  <main id="view"><p class="note">Opening your records…</p></main>
+</div>
+</div>
+<div id="ask" role="dialog" aria-label="Ask BALSONS AI" hidden>
+  <div class="askTop"><div><h2>Ask BALSONS AI</h2><small>Knows every saved candidate</small></div><button data-a="askClose">Close</button></div>
+  <div id="chat" aria-live="polite"></div>
+  <form id="askForm"><textarea id="askText" rows="2" placeholder="Ask in English, Hindi or Marathi" aria-label="Your question"></textarea><button class="go" id="askGo">Ask</button></form>
+</div>
+<dialog id="dlg" aria-label="Candidate dossier"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="logic.js"></script>
+<script src="trades.js"></script>
+<script src="reader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+import test from 'node:test'; import a from 'node:assert/strict'; import { createRequire } from 'node:module';
+const B = createRequire(import.meta.url)('../public/logic.js');
+const W = Object.fromEntries(B.CRIT.map(c => [c.k, c.w])), V = { musts: ['ITI'], minScore: 50, weights: W };
+const mk = (id, r, m) => ({ cand: id, ratings: Object.fromEntries(B.CRIT.map((c, i) => [c.k, { r: r[i] }])), must: m || [{ s: 'yes' }] }), row = x => ({ app: x, score: B.resumeScore(x, W) });
+test('weights add up to 85 and the formula holds', () => { a.equal(Object.values(W).reduce((x, y) => x + y), 85); a.equal(B.resumeScore(mk('a', [4, 4, 4, 4, 4]), W).pct, 80); });
+test('pools of 6, 10 and 12 give at most ten', () => { for (const n of [6, 10, 12]) a.equal(B.rank([...Array(n)].map((_, i) => row(mk('c' + i, [5, 5 - i * .1, 4, 4, 4]))), V).top.length, Math.min(10, n)); });
+test('a tie at tenth place is reported', () => { const l = [...Array(9)].map((_, i) => row(mk('a' + i, [5, 5, 5, 5, i * .5]))); l.push(row(mk('x', [3, 3, 3, 3, 3])), row(mk('y', [3, 3, 3, 3, 3]))); a.equal(B.rank(l, V).cutTie.length, 1); });
+test('technical skills decide an equal score', () => a.equal(B.rank([row(mk('p', [3, 5, 3, 3, 3])), row(mk('q', [5, 3, 3, 3, 3]))], V).top[0].app.cand, 'q'));
+test('must-have points decide the group', () => { a.equal(B.rank([row(mk('p', [5, 5, 5, 5, 5], [{ s: 'not_stated' }]))], V).verify.length, 1); a.equal(B.rank([row(mk('p', [5, 5, 5, 5, 5], [{ s: 'no' }]))], V).below.length, 1); });
+test('changing only the name changes nothing that is scored', () => a.equal(B.redact('Ramesh fitter', { name: 'Ramesh' }), B.redact('Suresh fitter', { name: 'Suresh' })));
+test('ID numbers are hidden and phone numbers stay', () => { const m = B.mask('1234 5678 9012 ABCDE1234F Passport No.: P 1234567 +91 9822012345'); a.ok(!/5678|ABCDE|1234567/.test(m)); a.ok(m.includes('9822012345')); });
+test('overlapping jobs count once', () => a.equal(B.worked([{ f: '2024-01', t: '2024-12' }, { f: '2024-06', t: '2025-06' }], new Date(2027, 0, 1)).years, 1.5));
+test('staffing swaps people to fill a gap', () => { const P = (id, pct, roles = []) => ({ id, trade: 'sup', pct, ok: 0, roles }); const r = B.allocate({ sup: 1, qa: 1 }, [P('a', 80, [{ t: 'qa', ready: 'training' }]), P('b', 60)]); a.equal(r.fill.qa[0].id, 'a'); a.equal(r.fill.sup[0].id, 'b'); });
+test('spreadsheet formulas are made harmless', () => a.ok(B.csv([['=1+1']]).includes("'=1+1")));

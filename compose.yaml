@@ -1,0 +1,9 @@
+services:
+  portal:
+    build: .
+    env_file: .env
+    environment: { HOST: 0.0.0.0, PORT: 8080, DATA_DIR: data, BACKUP_DIR: backups }
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["records:/app/data", "backups:/app/backups"]
+    restart: unless-stopped
+volumes: { records: {}, backups: {} }
