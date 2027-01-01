@@ -5,7 +5,7 @@ const IC = { certs: 'M5 3h14v12H5zM9 7h6M9 10h4M9 15v6l3-2 3 2v-6', reports: 'M6
 const COLS = ['vacancies', 'candidates', 'applications', 'approvals', 'questions', 'interviews', 'offers', 'handovers', 'plan', 'learn'];
 const D = Object.fromEntries(COLS.map(c => [c, {}])), loaded = new Set();
 const S = { tab: 'upload', vac: '', draft: null, hide: false, lang: 'en', iv: '', open: new Set(), dlg: '', find: '', filt: '', del: '', chat: [], asking: null, rep: 1, invite: { date: '', time: '', place: '' } };
-let db, sample, assets, downloads, user, owner = false, editor = false, ready = false, maxImg = 0, gone = '';
+let local, people, kin = null, mine = 0; let db, sample, assets, downloads, user, owner = false, editor = false, ready = false, maxImg = 0, gone = '';
 const files = new Map(); let run = null, log = [], busy = {};
 
 let logo = '';
@@ -14,7 +14,7 @@ const when = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', mont
 const rup = n => n ? '₹' + Number(n).toLocaleString('en-IN') : '';
 const one = n => (Math.round(n * 10) / 10).toFixed(1);
 let tt; const toast = m => { $('#toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 5200); };
-const say = e => ({ no_key: 'Ask AI needs an AI key. Reading, trades, scores and questions work free without it.', ocr_missing: 'Scan reading could not start. It works from the web link, not from a copied file. Check the internet and press Continue.', not_granted: 'Claude was not allowed to read resumes here. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'The Claude usage limit is reached for now. Your work is saved. Press Continue later.', session_expired: 'Your sign-in has expired. Sign in again, then press Continue.', refused: 'Claude declined this file.', invalid_json: 'The answer came back incomplete. Try again.', quota_exceeded: 'Storage is full. Delete old candidates first.', invalid_argument: 'You do not have permission to save this.' }[e && e.code] || 'Something failed. Try again.');
+const say = e => ({ no_key: 'Ask AI needs an AI key. Reading, trades, scores and questions work free without it.', ocr_missing: 'Scan reading could not start. It works from the web link, not from a copied file. Check the internet and press Continue.', not_granted: 'Claude was not allowed to read resumes here. Reload the page and choose Allow.', sampling_disabled: 'Claude is not available for this account.', rate_limited: 'The Claude usage limit is reached for now. Your work is saved. Press Continue later.', session_expired: 'Your sign-in has expired. Sign in again, then press Continue.', refused: 'Claude declined this file.', invalid_json: 'The answer came back incomplete. Try again.', unavailable: 'No connection to the records. This change was not saved.', conflict: 'Someone else changed this record a moment ago. Look at it again, then repeat your change.', no_user: 'No login with this email exists yet. Create it in Supabase first.', quota_exceeded: 'Storage is full. Delete old candidates first.', invalid_argument: 'You do not have permission to save this.' }[e && e.code] || 'Something failed. Try again.');
 
 // ---------- saving ----------
 async function put(path, data, how = 'set') {
@@ -46,6 +46,7 @@ const waiting = () => Object.entries(D.candidates).filter(([, c]) => ['queued', 
 const same = id => { const c = D.candidates[id], p = B.phone(c.profile.phone), m = (c.profile.email || '').toLowerCase(); return Object.entries(D.candidates).filter(([k, x]) => k !== id && ((p && B.phone(x.profile.phone) === p) || (m && (x.profile.email || '').toLowerCase() === m))).map(([k]) => k); };
 let lastNo = 0; const nextNo = () => { const y = new Date().getFullYear(); lastNo = Math.max(lastNo, ...Object.values(D.candidates).map(c => +String(c.no).split('-').pop() || 0)) + 1; return 'BAL-REC-' + y + '-' + String(lastNo).padStart(5, '0'); };
 
+const takeNo = async () => db.nextNo ? 'BAL-REC-' + new Date().getFullYear() + '-' + String(await db.nextNo('REC')).padStart(5, '0') : nextNo();
 const ROLE = { now: 'ready now', training: 'after training' };
 const roles = c => (c.fit?.roles || []).filter(r => D.vacancies[r.t] && r.t !== c.trade);
 const isOk = c => !!c.okTrade && c.okTrade === c.trade;
@@ -68,7 +69,7 @@ function checks(id) {
 async function repair() {
   if (!db.reset) return; const all = Object.entries(D.candidates), wrong = all.filter(([id, c]) => /^[0-9a-f]{64}$/.test(c.file?.sha || '') && /^[0-9a-f]{32}$/.test(id) && c.file.sha.slice(0, 32) !== id), nos = new Set(); let n = 0;
   for (const [id, c] of wrong) { const u = { no: c.no, file: { name: 'Unknown file, number ' + String(c.no).slice(-5), size: 0, asset: null, sha: '', note: 'Add the file again.' }, status: 'failed', profile: {}, note: 'The file details were mixed up by an earlier version. Add this resume again to read it.', pages: 0, at: c.at }; if (await save('candidates/' + id, u)) { D.candidates[id] = u; n++; } }
-  for (const [id, c] of Object.entries(D.candidates).sort((a, b) => a[1].at - b[1].at)) { if (nos.has(c.no)) { const u = { ...c, no: nextNo() }; if (await save('candidates/' + id, u)) { D.candidates[id] = u; n++; } } nos.add(D.candidates[id].no); }
+  for (const [id, c] of Object.entries(D.candidates).sort((a, b) => a[1].at - b[1].at)) { if (nos.has(c.no)) { const u = { ...c, no: await takeNo() }; if (await save('candidates/' + id, u)) { D.candidates[id] = u; n++; } } nos.add(D.candidates[id].no); }
   for (const [k, a] of Object.entries(D.applications)) if (a.vac + '__' + a.cand !== k) { const i = k.indexOf('__'), u = { vac: k.slice(0, i), cand: k.slice(i + 2), stage: 'new', at: Date.now(), key: '' }; if (await save('applications/' + k, u)) { D.applications[k] = u; n++; } }
   if (n) { note('Repaired ' + n + ' mixed-up records'); toast(n + ' mixed-up records were repaired. Add the files marked Not read again.'); }
 }
@@ -92,7 +93,7 @@ async function addFiles(list) {
         let asset = null, aerr = ''; const type = READ.mime(f.name);
         if (assets && type) try { asset = (await assets.upload(f, { type })).id; } catch (e) { aerr = e.code === 'quota_or_state' ? 'File storage is full.' : 'The original could not be stored.'; }
         else aerr = type ? 'The original could not be stored.' : 'Word originals are not stored here. Keep your own copy.';
-        const c = { no: nextNo(), file: { name: f.name, size: f.size, asset, sha, note: aerr }, status: 'queued', profile: {}, note: '', pages: 0, at: Date.now() };
+        const c = { no: await takeNo(), file: { name: f.name, size: f.size, asset, sha, note: aerr }, status: 'queued', profile: {}, note: '', pages: 0, at: Date.now() };
         await put('candidates/' + id, c); D.candidates[id] = c; ids.push(id);
       }
     } catch (e) { R.bad.push(f.name + ': ' + say(e)); if (['quota_exceeded', 'revoked', 'not_granted'].includes(e.code)) break; }
@@ -121,7 +122,7 @@ async function readAll(ids, prev) {
         await put('candidates/' + id, u); D.candidates[id] = u; row = 0;
       } catch (e) {
         if (e.later) { later.push(id); continue; }
-        if (e.code === 'cancelled') break;
+        if (e.code === 'cancelled') break; if (e.code === 'conflict') { R.bad.push(c.no + ': someone else is working on this file.'); R.done++; continue; }
         if (['rate_limited', 'no_key', 'not_granted', 'sampling_disabled', 'session_expired', 'not_declared', 'capability_disabled', 'revoked', 'quota_exceeded'].includes(e.code)) { R.stop = say(e); break; }
         const m = e.lost ? 'Add this file again to read it.' : e.name === 'PasswordException' ? 'This PDF needs a password.' : e.name === 'InvalidPDFException' ? 'This PDF is damaged.' : e.code === 'ocr_missing' ? say(e) : e.code === 'images_unavailable' ? 'Scans cannot be read in this view.' : e.code ? say(e) : 'This file could not be opened.';
         const u = { ...c, status: 'failed', note: m }; D.candidates[id] = u; await put('candidates/' + id, u).catch(() => {});
@@ -134,7 +135,7 @@ async function readAll(ids, prev) {
   if (later.length && !R.stop && !R.ctl.signal.aborted) { q = later; typed = false; R.title = 'Reading scans and photos'; drawRun(); await team(); }
   if (free) FREE.rest();
   const halted = R.ctl.signal.aborted || R.stop; run = null; drawRun(R); paint();
-  if (!halted && toScore().length) await scoreAll(R);
+  if (!halted && toScore().length) await scoreAll(R, db.shared ? new Set(ids) : null); // two people uploading at once each score their own files
   else if (!halted) done(R);
 }
 function done(R) { R.fin = true; drawRun(R); paint(); }
@@ -180,9 +181,9 @@ function freeScore(x, names) {
   const f = PLUS.learned(PLUS.marks(p), r.trade, fixes(), Object.entries(D.candidates).filter(([k, c]) => k !== x.id && isOk(c) && c.trade === r.trade && !D.learn[k]).map(([, c]) => PLUS.marks(c.profile))); if (!f) return r;
   const n = FREE.score({ ...x, pin: f.to }, tr, p); return { ...n, sure: 'medium', why: 'Similar to a person you moved from ' + tName(f.from) + ' to ' + tName(f.to) + '. ' + n.why };
 }
-async function scoreAll(prev) {
+async function scoreAll(prev, only) {
   if (run) return toast('A batch is already running.'); if (!sample) return toast('Claude is not available in this view.');
-  const list = toScore(); if (!list.length) return; const names = open4();
+  const list = toScore().filter(id => !only || only.has(id)); if (!list.length) return prev && done(prev); const names = open4();
   const R = run = { title: 'Deciding the best trade and scoring', total: list.length, done: 0, rep: prev?.rep || 0, bad: prev?.bad || [], ctl: new AbortController(), stop: '' };
   const q = []; for (let i = 0; i < list.length; i += 4) q.push(list.slice(i, i + 4)); drawRun(); paint();
   const work = async () => {
@@ -207,7 +208,7 @@ async function scoreAll(prev) {
           const nc = { ...D.candidates[id], trade: tr, fit, tkey: allKey() }; await put('candidates/' + id, nc); D.candidates[id] = nc;
         }
       } catch (e) {
-        if (e.code === 'cancelled') break;
+        if (e.code === 'cancelled') break; if (e.code === 'conflict') { R.bad.push('Someone else changed one of these records at the same time. Press Continue if it is still not scored.'); R.done += g.length; drawRun(); continue; }
         if (['invalid_json', 'refused', 'empty_completion'].includes(e.code)) R.bad.push(g.length + ' candidates were not scored: ' + say(e)); else { R.stop = say(e); break; }
       }
       R.done += g.length; drawRun();
@@ -299,6 +300,7 @@ function todo() {
   if (ids.length) l.push([ids.length, 'stored files show an identity card', 'See them', 'data-a="show" data-f="idcard"']);
   const od = all.filter(([id]) => old(id)).length; if (od) l.push([od, 'records are older than ' + RULE.keepMonths + ' months and should be deleted', 'See them', 'data-a="show" data-f="old"']);
   const sel = Object.values(D.applications).filter(a => a.stage === 'selected' && D.candidates[a.cand] && !D.offers[a.vac + '__' + a.cand]).length; if (sel) l.push([sel, 'selected people have no offer yet', 'Open hiring', 'data-a="go" data-t="hire"']);
+  if (mine) l.push([mine, 'people are saved only in this browser', busy.move || 'Move to the shared database', 'data-a="moveIn"' + (busy.move ? ' disabled' : ''), 1]); if (mine < 0) l.push(['', 'The old copy in this browser is not needed any more', 'Delete the old copy', 'data-a="moveOut"']);
   const ce = certRows().filter(x => x.days <= RULE.warnDays).length; if (ce) l.push([ce, 'licences or certificates have ended or end soon', 'See them', 'data-a="go" data-t="certs"']);
   if (all.length && AUTO.can) { if (!AUTO.cfg) l.push(['', 'Automatic backup is off', 'Set it up', 'data-a="openBak"']); else if (AUTO.state !== 'on') l.push(['', AUTO.state === 'ask' ? 'Automatic backup needs your permission again' : 'Automatic backup failed: ' + esc(AUTO.why), AUTO.state === 'ask' ? 'Allow' : 'Try again', 'data-a="autoOn"', 1]); }
   const pend = owner ? Object.values(D.offers).filter(o => !offerOk(o)).length : 0; if (pend) l.push([pend, 'hires wait for your approval', 'Open hiring', 'data-a="go" data-t="hire"', 1]);
@@ -410,6 +412,7 @@ function vPeople() {
   return `<div class="head"><h2>${Object.keys(D.candidates).length} saved candidates</h2>${downloads ? '<button data-a="csvAll">Download CSV</button>' : ''}</div><div class="grid"><label>Search name, skill, phone or city<input id="find" type="search" value="${esc(S.find)}"></label><label>Status<select id="filt"><option value="">All</option>${[['ready', 'Ready'], ['review', 'HR review'], ['failed', 'Not read'], ['twin', 'Probably same person'], ['idcard', 'File shows an identity card'], ['old', 'Kept too long']].map(x => `<option value="${x[0]}" ${S.filt === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
 <div class="list">${all.slice(0, 200).map(([id, c]) => `<div><div class="m"><b>${esc(nm(c) || c.file.name)}</b> <small>${esc(c.no)}</small><br><small>${esc([tName(c.trade), c.profile.years != null ? c.profile.years + ' years' : '', c.profile.city, (c.profile.docLang || []).join(' and ')].filter(Boolean).join(', ') || c.file.name)}</small></div><span class="tag ${c.status === 'ready' ? '' : 'hot'}">${ST[c.status]}</span><button data-a="dos" data-id="${id}">Open</button></div>`).join('') || '<p class="note">No candidates match.</p>'}</div>${all.length > 200 ? '<p class="note">Showing the latest 200. Search to find others.</p>' : ''}
 <details ${open('bak')}><summary>Backup and restore</summary><div class="stack"><p>A backup holds all records, scores, questions and resume texts in one file. Original resume files are not inside it. Keep it in a safe place, because it holds personal details.</p><div class="row">${downloads ? '<button class="go" data-a="backup">Download backup</button>' : ''}<label class="fileBtn">Restore missing records<input id="restore" type="file" accept=".json"></label></div>${lockUi()}<small>Restoring adds what is missing and fills in files that are not read yet. It never replaces a record that has been read.</small></div></details>
+${kin ? `<details ${open('kin')}><summary>People with access (${kin.length})</summary><div class="stack"><div class="list">${kin.map(k => `<div><div class="m"><b>${esc(k.email)}</b>${k.me ? ' <small>you</small>' : ''}</div><span class="tag">${k.role === 'admin' ? 'Admin' : 'HR'}</span>${k.me ? '' : `<button data-a="offKin" data-mail="${esc(k.email)}">Remove</button>`}</div>`).join('')}</div><div class="grid"><label>Email of the login<input id="kin_mail" type="email"></label><label>Access<select id="kin_role"><option value="hr">HR</option><option value="admin">Admin</option></select></label></div><div><button class="go" data-a="addKin">Give access</button></div><small>First create the login in Supabase under Authentication, Users. Only Admin approves hires and sees pay reports. Access that you remove ends at once.</small></div></details>` : ''}
 ${owner ? `<details ${open('reset')}><summary>Reset database to zero</summary><div class="warn stack"><p><b>This deletes everything for good:</b> ${Object.keys(D.candidates).length} candidates, their stored files, scores, interviews, ${Object.keys(D.offers).length} hire proposals, ${Object.keys(D.handovers).length} handovers, the staffing plan, interview questions and the activity record. Only changes to the trade list stay.</p><p>It cannot be undone. Without a backup file the records cannot come back, and a backup does not hold the original resume files.</p><div class="row">${downloads ? '<button data-a="backup">1. Download backup</button>' : ''}</div><label>2. Type RESET to confirm<input id="resetWord" autocomplete="off" style="max-width:260px"></label><div><button class="bad" id="resetGo" data-a="reset" disabled>3. Delete everything</button></div></div></details>` : ''}
 <details ${open('log')}><summary>Activity record</summary><div class="list">${log.slice(0, 100).map(e => `<div><small>${esc(when(e.t))}</small><span class="m">${esc(e.by)}: ${esc(e.act)}</span></div>`).join('') || '<p class="note">No activity yet.</p>'}</div></details>`;
 }
@@ -625,7 +628,7 @@ async function restore(f) {
   let n = 0, bad = 0; for (const [p, x] of Object.entries(j.records)) { let d = x; const c = p.split('/'); if (c.length !== 2 || ![...COLS, 'texts'].includes(c[0]) || (c[0] === 'approvals' && !owner)) continue; if (c[0] === 'vacancies' ? D.vacancies[c[1]] && !D.vacancies[c[1]].base : c[0] !== 'texts' && D[c[0]][c[1]]) { // a file that is saved here but not read yet takes its reading from the backup
       const o = D[c[0]][c[1]]; if (c[0] !== 'candidates' || !['queued', 'failed'].includes(o.status) || ['queued', 'failed'].includes(d?.status)) continue;
       d = { ...d, file: o.file, no: Object.entries(D.candidates).some(([k, y]) => k !== c[1] && y.no === d.no) ? o.no : d.no }; D.candidates[c[1]] = d; }
-     try { if (c[0] === 'texts' && (await db.doc(p).get()).exists) continue; await put(p, d); n++; } catch { if (++bad > 3) break; } }
+     try { if (c[0] === 'texts' && !D.candidates[c[1]] && !(`candidates/${c[1]}` in j.records)) continue; if (c[0] === 'texts' && (await db.doc(p).get()).data()?.text) continue; if (c[0] === 'candidates' && Object.entries(D.candidates).some(([k, y]) => k !== c[1] && y.no === d.no)) d = { ...d, no: await takeNo() }; if (c[0] === 'candidates' && !D.candidates[c[1]] && db.shared && d.file?.asset) d = { ...d, file: { ...d.file, asset: null, note: 'The original is not in the backup.' } }; await put(p, d); if (c[0] === 'candidates') D.candidates[c[1]] = d; n++; } catch { if (++bad > 3) break; } }
   note('Restored ' + n + ' records'); toast(n || bad ? n + ' records restored.' + (bad ? ' Some could not be saved.' : '') : 'Nothing was missing.');
 }
 
@@ -689,7 +692,7 @@ const A = {
   async offer(e) { const a = D.applications[e.id], g = k => $('#o_' + k + '_' + CSS.escape(e.id)).value.trim(), o = { answer: '', joined: '', ...D.offers[e.id], app: e.id, vac: a.vac, cand: a.cand, role: g('role'), salary: +g('salary') || 0, type: g('type'), start: g('start') }; if (!o.role || !o.salary || !o.start) return toast('Enter the role, pay and start date.'); const old = D.offers[e.id]; if (old && B.offerTerms(old) !== B.offerTerms(o)) o.answer = ''; if (await save('offers/' + e.id, o)) { D.offers[e.id] = o; note('Hire proposal saved for ' + D.candidates[a.cand].no); paint(true); } },
   async okOffer(e) { const o = D.offers[e.id]; await approve('offer_' + e.id, B.offerTerms(o), 'hire of ' + D.candidates[o.cand].no + ' at ' + rup(o.salary)); paint(true); },
   async join(e) { const o = D.offers[e.id], d = $('#j_' + CSS.escape(e.id)).value; if (!offerOk(o)) return toast('Admin approval is missing.'); if (!d || d > today()) return toast('Enter the day the person actually started work.'); const u = { ...o, joined: d }; if (await save('offers/' + e.id, u)) { D.offers[e.id] = u; note('Joined: ' + D.candidates[o.cand].no); paint(true); } },
-  async handover(e) { if (busy.ho) return; busy.ho = 1; try { if ((await db.doc('handovers/' + e.id).get()).exists) return toast('The handover was already issued.'); const n = Math.max(0, ...Object.values(D.handovers).map(h => +h.no.split('-').pop())) + 1, h = { no: 'BAL-EMP-HO-' + new Date().getFullYear() + '-' + String(n).padStart(5, '0'), at: Date.now() }; await put('handovers/' + e.id, h); D.handovers[e.id] = h; note('Issued ' + h.no); } catch (x) { toast(say(x)); } finally { busy.ho = 0; paint(true); } },
+  async handover(e) { if (busy.ho) return; busy.ho = 1; try { if ((await db.doc('handovers/' + e.id).get()).exists) return toast('The handover was already issued.'); const n = db.nextNo ? await db.nextNo('HO') : Math.max(0, ...Object.values(D.handovers).map(h => +h.no.split('-').pop())) + 1, h = { no: 'BAL-EMP-HO-' + new Date().getFullYear() + '-' + String(n).padStart(5, '0'), at: Date.now() }; await put('handovers/' + e.id, h); D.handovers[e.id] = h; note('Issued ' + h.no); } catch (x) { toast(say(x)); } finally { busy.ho = 0; paint(true); } },
   async okT(e) {
     const c = D.candidates[e.id]; if (e.t !== c.trade && D.offers[c.trade + '__' + e.id]) return toast('This person already has a hire proposal, so the trade is fixed.');
     const u = { ...c, okTrade: e.t, okAt: Date.now(), okBy: owner ? 'Admin' : 'HR', ...(e.t !== c.trade ? { hrTrade: e.t } : {}) }; if (!await save('candidates/' + e.id, u)) return; D.candidates[e.id] = u; await learn(e.id, c.hrTrade ? '' : c.trade, e.t); note('Confirmed ' + c.no + ' as ' + tName(e.t)); paint(true); if (S.dlg) drawDlg();
@@ -699,6 +702,19 @@ const A = {
   async okAll() { const l = clear(); for (const id of l) { const u = { ...D.candidates[id], okTrade: D.candidates[id].trade, okAt: Date.now(), okBy: owner ? 'Admin' : 'HR' }; if (!await save('candidates/' + id, u)) break; D.candidates[id] = u; } note('Confirmed ' + l.length + ' clear trades'); paint(true); },
   async need(e) { const n = Math.max(0, (D.plan[e.t]?.n || 0) + +e.d); D.plan[e.t] = { n }; paint(true); clearTimeout(needT[e.t]); needT[e.t] = setTimeout(() => save('plan/' + e.t, { n: D.plan[e.t].n }).then(() => delete needT[e.t]), 400); },
   async notice(e) { const u = { ...D.candidates[e.id], notice: Date.now() }; if (await save('candidates/' + e.id, u)) { D.candidates[e.id] = u; note('Privacy notice given to ' + u.no); drawDlg(); } }, rep(e) { S.rep = +e.n; paint(true); scrollTo(0, 0); enter(); }, repCsv() { const r = REP.find(x => x[0] === S.rep), t = r[3](); give('BALSONS R' + String(r[0]).padStart(2, '0') + ' ' + safe(r[1]) + '.csv', B.csv([r[2], ...t])); }, repFile() { const r = REP.find(x => x[0] === S.rep), t = r[3](); give('BALSONS R' + String(r[0]).padStart(2, '0') + ' ' + safe(r[1]) + '.html', page('R' + r[0] + '. ' + r[1], `<p>Made ${esc(when(Date.now()))}. ${t.length} rows. Confidential.</p><table><tr>${r[2].map(h => `<th>${esc(h)}</th>`).join('')}</tr>${t.map(x => `<tr>${x.map(y => `<td>${esc(y)}</td>`).join('')}</tr>`).join('')}</table>`)); },
+  async moveIn() {
+    if (busy.move) return; busy.move = 'Moving…'; paint(true); let n = 0, skip = 0, bad = 0; const re = {}, kept = new Set();
+    try {
+      const all = new Map(await local.list()), ord = ['vacancies', 'approvals', 'candidates', 'texts', 'applications', 'questions', 'interviews', 'offers', 'handovers', 'plan', 'learn'];
+      for (const c of ord) for (const [k, v] of all) { const [a, ...r] = k.split('/'), id = r.join('/'); if (a !== c || (c === 'approvals' && !owner)) continue;
+        if (!['texts'].includes(c) && D[c][id] && !(c === 'vacancies' && D[c][id].base)) { skip++; kept.add(k); continue; } if (c === 'texts' && kept.has('candidates/' + id) && D.candidates[id]?.status === 'ready') { skip++; continue; }
+        try { let d = v; if (c === 'candidates') { let asset = null; if (v.file?.asset) { const b = await local.file(v.file.asset); if (b) asset = (await assets.upload(b, { type: b.type })).id; } d = { ...v, no: Object.values(D.candidates).some(x => x.no === v.no) ? await takeNo() : v.no, file: { ...v.file, asset } }; D.candidates[id] = d; n++; busy.move = n + ' moved…'; if (n % 5 === 0) paint(true); } await put(k, d); } catch (e) { if (c === 'candidates') { delete D.candidates[id]; n--; } bad++; if (['unavailable', 'quota_exceeded'].includes(e.code) && bad > 2) throw e; } }
+      note('Moved ' + n + ' people from a browser to the shared database'); if (!bad) mine = -1; toast(bad ? bad + ' records could not be moved. Press Move again.' : n + ' people moved' + (skip ? ', the rest were already there.' : '.'));
+    } catch (e) { toast('The move stopped: ' + say(e) + ' Press Move again. Nothing is lost.'); } busy.move = ''; paint(true);
+  },
+  async moveOut() { try { await local.clear(); mine = 0; toast('The old copy in this browser is deleted.'); } catch { toast('Close the portal in other tabs, then try again.'); } paint(true); },
+  async addKin() { const m = $('#kin_mail').value.trim(), r = $('#kin_role').value; if (!m) return toast('Enter the email.'); try { await people.set(m, r); kin = await people.list(); note('Gave ' + (r === 'admin' ? 'Admin' : 'HR') + ' access to ' + m); toast('Access given.'); } catch (x) { toast(say(x)); } paint(true); },
+  async offKin(e) { try { await people.set(e.mail, null); kin = await people.list(); note('Removed access of ' + e.mail); } catch (x) { toast(say(x)); } paint(true); },
   reset: resetAll, openBak() { S.open.add('bak'); go('people'); },
   show(e) { S.filt = e.f; S.find = ''; go('people'); }, backup, askOpen() { const a = $('#ask'); a.hidden = false; drawChat(); $('#askText').focus(); }, askClose() { $('#ask').hidden = true; $('#askBtn').focus(); }, askNew() { S.chat = []; drawChat(); },
   askAbout(e) { A.closeDlg(); A.askOpen(); ask('Tell me about [' + e.no.slice(-5) + ']: strengths, doubts, best use at BALSONS and what to ask in the interview.'); },
@@ -768,7 +784,7 @@ async function start(keep) {
   }, e => { gone = e.code === 'revoked' ? 'Access has ended or changed. Reload the page.' : 'Reload the page to try again.'; ok(); paint(true); }); });
   fetch('logo.png').then(r => r.blob()).then(b => { const f = new FileReader(); f.onload = () => logo = f.result; f.readAsDataURL(b); }).catch(() => { logo = new URL('logo.png', location.href).href; });
   db.collection('log').orderBy('t', 'desc').limit(100).get().then(s => { log = s.docs.map(d => d.data()); paint(); }).catch(() => {});
-  const rest = Promise.all([use('assets').then(x => assets = x), use('downloads').then(x => downloads = x), use('sample').then(async x => { sample = x; maxImg = x ? (await x.limits().catch(() => null))?.images?.maxCount || 0 : 0; })]);
+  const rest = Promise.all([use('local').then(async x => { local = x; if (x) { const l = (await x.list().catch(() => [])).filter(r => r[0].startsWith('candidates/')); await first; mine = l.length && l.every(r => D.candidates[r[0].slice(11)]) ? -1 : l.filter(r => !D.candidates[r[0].slice(11)]).length; } }), use('people').then(async x => { people = x; if (x && owner) kin = await x.list().catch(() => null); }), use('assets').then(x => assets = x), use('downloads').then(x => downloads = x), use('sample').then(async x => { sample = x; maxImg = x ? (await x.limits().catch(() => null))?.images?.maxCount || 0 : 0; })]);
   await first; clearTimeout(slow); ready = true; await autoStart(); paint(true); enter(); repair().then(() => paint()); rest.then(() => paint());
 }
 window.claude?.hot?.snapshot?.(() => ({ vac: S.vac, tab: S.tab, draft: S.draft, lang: S.lang, iv: S.iv, hide: S.hide, invite: S.invite, chat: S.chat, rep: S.rep }));

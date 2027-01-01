@@ -4,7 +4,9 @@ Drop in up to 100 resumes (English, Hindi or Marathi, typed or scanned). The AI 
 
 This repository holds no candidate records, and that must never change: `data/`, `backups/`, `.env`, PDF, Word and backup files are ignored by Git.
 
-There are two ways to run it. Both use the same pages.
+**Admin and HR on the same live records, from the web link:** see [docs/SHARED-DATABASE.md](docs/SHARED-DATABASE.md).
+
+There are two other ways to run it. All use the same pages.
 
 | | Frontend only | With your own server |
 |---|---|---|
@@ -86,6 +88,7 @@ Original resume files are not in the backup. To see originals here, keep your ow
 | `public/free.js`, `public/questions.js` | Free reader, scoring rules and ready-made interview questions |
 | `public/vendor/ocr/` | Tesseract text recognition (Apache 2.0) |
 | `public/extra.js` | Practical tests, end dates, learning, locked backups |
+| `cloud/setup.sql`, `public/cloud.js`, `public/config.js` | Shared database: rules, sign-in and live sync, address |
 | `public/browser.js` | Frontend-only mode: keeps records in the browser |
 | `public/local.js` | Connects the pages to your own server |
 | `public/sampler.js` | Talks to the AI |

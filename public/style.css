@@ -112,3 +112,5 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .keybox{width:min(520px,calc(100vw - 24px));height:auto;margin:auto;border-radius:14px}.keybox form{display:grid;gap:14px}
 
 .wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:#0b7a43;color:#fff;font-weight:600;text-decoration:none}.wa:hover{background:#08633a}.wa:focus-visible{outline:3px solid #0097b2;outline-offset:2px}
+
+.signin{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(300px,460px) 1fr;background:#06303b}.signin form{background:#fff;color:#06303b;padding:40px;display:grid;gap:16px;align-content:center;color-scheme:light;overflow:auto}.signin img{width:200px}.signin input:not([type=checkbox]){background:#fff;color:#06303b}.signin .pic{background:url(pressshop.jpg) 65% 50%/cover}.signin .bad{color:#b32626;min-height:24px;margin:0;font-weight:600}@media(max-width:700px){.signin{grid-template-columns:1fr}.signin .pic{display:none}.signin form{padding:24px}}

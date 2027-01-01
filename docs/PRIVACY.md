@@ -9,3 +9,7 @@
 - **Access:** Admin and HR Manager only, each with a password. Every save, deletion and sign-in is written to the audit table.
 
 India's Digital Personal Data Protection Act and Rules: published law firm summaries give 13 May 2027 as the date for full compliance. Have an adviser check the notice, consent and the 12 month period before then.
+
+## Shared database
+
+With `public/config.js` filled in, records and original files are stored by Supabase in the region you chose, and Supabase processes them for BALSONS. Name this in your candidate notice. Deleting a candidate erases the content and the file. Each save and deletion is written to the audit table with the login.
